@@ -1,0 +1,106 @@
+{
+  "materials": [
+    {
+      "index": 0,
+      "color": [
+        0.024000000208616257,
+        0.03099999949336052,
+        0.03099999949336052,
+        1
+      ],
+      "metal": 0.25,
+      "rough": 0.5,
+      "baseMap": "",
+      "normal": "",
+      "mr": "",
+      "alphaMode": "OPAQUE",
+      "alphaCutoff": 0.5,
+      "doubleSided": true
+    },
+    {
+      "index": 1,
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metal": 0,
+      "rough": 1,
+      "baseMap": "Workbench_01_base",
+      "normal": "Workbench_01_normal",
+      "mr": "Workbench_01_metallic",
+      "alphaMode": "OPAQUE",
+      "alphaCutoff": 0.5,
+      "doubleSided": true
+    },
+    {
+      "index": 2,
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metal": 0,
+      "rough": 1,
+      "baseMap": "Workbench_02_base",
+      "normal": "Workbench_02_normal",
+      "mr": "Workbench_02_metallic",
+      "alphaMode": "OPAQUE",
+      "alphaCutoff": 0.5,
+      "doubleSided": true
+    },
+    {
+      "index": 3,
+      "color": [
+        0.04500000178813934,
+        0.11500000208616257,
+        0.2150000035762787,
+        1
+      ],
+      "metal": 0.20000000298023224,
+      "rough": 0.5099999904632568,
+      "baseMap": "",
+      "normal": "",
+      "mr": "",
+      "alphaMode": "OPAQUE",
+      "alphaCutoff": 0.5,
+      "doubleSided": true
+    },
+    {
+      "index": 4,
+      "color": [
+        0.3700000047683716,
+        0.41999998688697815,
+        0.4399999976158142,
+        1
+      ],
+      "metal": 0.7799999713897705,
+      "rough": 0.41999998688697815,
+      "baseMap": "",
+      "normal": "",
+      "mr": "",
+      "alphaMode": "OPAQUE",
+      "alphaCutoff": 0.5,
+      "doubleSided": true
+    },
+    {
+      "index": 5,
+      "color": [
+        0.30000001192092896,
+        0.20000000298023224,
+        0.09799999743700027,
+        1
+      ],
+      "metal": 0.800000011920929,
+      "rough": 0.3199999928474426,
+      "baseMap": "",
+      "normal": "",
+      "mr": "",
+      "alphaMode": "OPAQUE",
+      "alphaCutoff": 0.5,
+      "doubleSided": true
+    }
+  ]
+}

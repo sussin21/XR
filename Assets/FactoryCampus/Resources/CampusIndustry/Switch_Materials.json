@@ -1,0 +1,106 @@
+{
+  "materials": [
+    {
+      "index": 0,
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metal": 0,
+      "rough": 0.5,
+      "baseMap": "Switch_00_base",
+      "normal": "",
+      "mr": "",
+      "alphaMode": "OPAQUE",
+      "alphaCutoff": 0.5,
+      "doubleSided": true
+    },
+    {
+      "index": 1,
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metal": 0,
+      "rough": 0.36000001430511475,
+      "baseMap": "Switch_01_base",
+      "normal": "",
+      "mr": "",
+      "alphaMode": "OPAQUE",
+      "alphaCutoff": 0.5,
+      "doubleSided": true
+    },
+    {
+      "index": 2,
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metal": 0,
+      "rough": 0.30000001192092896,
+      "baseMap": "Switch_02_base",
+      "normal": "",
+      "mr": "",
+      "alphaMode": "OPAQUE",
+      "alphaCutoff": 0.5,
+      "doubleSided": true
+    },
+    {
+      "index": 3,
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metal": 0,
+      "rough": 0.41999998688697815,
+      "baseMap": "Switch_03_base",
+      "normal": "",
+      "mr": "",
+      "alphaMode": "OPAQUE",
+      "alphaCutoff": 0.5,
+      "doubleSided": true
+    },
+    {
+      "index": 4,
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metal": 1,
+      "rough": 0.3199999928474426,
+      "baseMap": "Switch_04_base",
+      "normal": "",
+      "mr": "",
+      "alphaMode": "OPAQUE",
+      "alphaCutoff": 0.5,
+      "doubleSided": true
+    },
+    {
+      "index": 5,
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metal": 0,
+      "rough": 0.44999998807907104,
+      "baseMap": "Switch_05_base",
+      "normal": "",
+      "mr": "",
+      "alphaMode": "OPAQUE",
+      "alphaCutoff": 0.5,
+      "doubleSided": true
+    }
+  ]
+}
