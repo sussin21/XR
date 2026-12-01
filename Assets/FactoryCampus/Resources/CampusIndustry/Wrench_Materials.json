@@ -1,0 +1,1 @@
+{"materials": [{"index": 0, "color": [1, 1, 1, 1], "metal": 0.5049266695, "rough": 0.8634172356, "baseMap": "Wrench_00_base", "normal": "Wrench_00_normal", "mr": "Wrench_00_metallic", "alphaMode": "OPAQUE", "alphaCutoff": 0.5, "doubleSided": true}]}
