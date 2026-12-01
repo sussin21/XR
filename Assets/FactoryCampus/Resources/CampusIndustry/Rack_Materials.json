@@ -1,0 +1,21 @@
+{
+  "materials": [
+    {
+      "index": 0,
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metal": 0.800000011920929,
+      "rough": 0.30000001192092896,
+      "baseMap": "Rack_00_base",
+      "normal": "",
+      "mr": "",
+      "alphaMode": "OPAQUE",
+      "alphaCutoff": 0.5,
+      "doubleSided": true
+    }
+  ]
+}
