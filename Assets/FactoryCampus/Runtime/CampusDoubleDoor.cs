@@ -44,12 +44,12 @@ namespace FactorySafety.Campus
         }
         void Update()
         {
-            bool near=player!=null&&Approaching(player.transform.position);
+            bool near=player!=null&&Approaching(player.Position);
             if(near)
             {
                 if(hold<Time.time&&Mathf.Abs(angle)<14)
                 {
-                    side=transform.InverseTransformPoint(player.transform.position).z<0?1:-1;
+                    side=transform.InverseTransformPoint(player.Position).z<0?1:-1;
                     CampusAudio.At(mechanism,"DoorOpen");settled=false;
                     pushStarted=Time.time;waitingForPush=true;PushCount++;
                     if(gestures!=null&&!player.session.Blocked)gestures.BeginDoorPush(this);

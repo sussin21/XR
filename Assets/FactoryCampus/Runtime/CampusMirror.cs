@@ -30,6 +30,7 @@ namespace FactorySafety.Campus
             var plane=new Vector4(normal.x,normal.y,normal.z,d);var matrix=Matrix4x4.identity;
             for(int i=0;i<3;i++)for(int j=0;j<4;j++)matrix[i,j]-=2*plane[i]*plane[j];
             reflection.CopyFrom(viewer);reflection.enabled=false;reflection.targetTexture=texture;
+            reflection.stereoTargetEye=StereoTargetEyeMask.None;
             reflection.cameraType=CameraType.Reflection;reflection.cullingMask=viewer.cullingMask|(1<<30);reflection.cullingMask&=~((1<<29)|(1<<31));
             reflection.transform.position=matrix.MultiplyPoint(viewer.transform.position);
             reflection.transform.rotation=viewer.transform.rotation;

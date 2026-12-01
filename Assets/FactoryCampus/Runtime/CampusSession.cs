@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
+using PanelInputConfiguration = UnityEngine.UIElements.PanelInputConfiguration;
 
 namespace FactorySafety.Campus
 {
@@ -31,6 +32,7 @@ namespace FactorySafety.Campus
         CampusKiosk reception, training, locker, activeKiosk, pointerKiosk;
         CampusKiosk[] kiosks;
         Material[] kioskFinishes;
+        LineRenderer guideMarker;
         float started,ended,criticalFlashUntil;
         int[] scores={-1,-1,-1};
         [Serializable] public sealed class Progress { public int[] scores; }
@@ -47,14 +49,16 @@ namespace FactorySafety.Campus
         }
         void Update()
         {
-            if (pointerKiosk != null && !pointerKiosk.InReach(player.transform.position)) SetPointer(null);
+            if (pointerKiosk != null && !pointerKiosk.InReach(player.Position)) SetPointer(null);
             if(preparation&&worker.OutfitReady)
             {
                 if(!dressingStarted)
                 {
                     dressingStarted=true;
                     SetPointer(null);
-                    dressingView.StandAtMirror();dressingHuman.BeginDressing(worker.SelectedOutfit);
+                    if (!player.IsXR) dressingView.StandAtMirror();
+                    dressingHuman.BeginDressing(worker.SelectedOutfit);
+                    Notice = "Habillage en cours. Regardez votre reflet dans le miroir.";
                 }
                 if(Dressed)
                 {
@@ -64,19 +68,20 @@ namespace FactorySafety.Campus
                 }
             }
             var k=Keyboard.current;if(k==null)return;
-            if (k.escapeKey.wasPressedThisFrame)
+            if (!player.IsXR && k.escapeKey.wasPressedThisFrame)
             {
                 if (activeKiosk != null) CloseModal();
                 else if (pointerKiosk != null) SetPointer(null);
                 else { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }
             }
             if (Blocked || Mission == null) return;
+            if (player.IsXR) return;
             if(k.tabKey.wasPressedThisFrame)OpenReference("journal");
             if(k.mKey.wasPressedThisFrame)OpenReference("map");
             if(k.hKey.wasPressedThisFrame&&Mission!=null)Notice=Mission.Hint();
             if(k.f10Key.wasPressedThisFrame)
             {
-                if (reception.InReach(player.transform.position)) Open(reception, "missions");
+                if (reception.InReach(player.Position)) Open(reception, "missions");
                 else Notice = "Sélection des missions à la borne de l'accueil.";
             }
         }
@@ -85,6 +90,7 @@ namespace FactorySafety.Campus
         {
             if (pointerKiosk != null && pointerKiosk != kiosk) pointerKiosk.Panel.ClearFocus();
             pointerKiosk = kiosk;
+            if (player.IsXR) return;
             Cursor.lockState = kiosk != null ? CursorLockMode.None : CursorLockMode.Locked;
             Cursor.visible = kiosk != null;
         }
@@ -94,7 +100,7 @@ namespace FactorySafety.Campus
             if (preparation && !dressingStarted && (kiosk != locker || page != "outfit")) preparation = false;
             activeKiosk = kiosk;
             modal = page;
-            SetPointer(kiosk.InReach(player.transform.position) ? kiosk : null);
+            SetPointer(kiosk.InReach(player.Position) ? kiosk : null);
         }
 
         void CloseModal()
@@ -111,8 +117,8 @@ namespace FactorySafety.Campus
             float distance = float.PositiveInfinity;
             foreach (var kiosk in kiosks)
             {
-                if (!kiosk.InReach(player.transform.position)) continue;
-                float candidate = (kiosk.Position - player.transform.position).sqrMagnitude;
+                if (!kiosk.InReach(player.Position)) continue;
+                float candidate = (kiosk.Position - player.Position).sqrMagnitude;
                 if (candidate >= distance) continue;
                 nearest = kiosk;
                 distance = candidate;
@@ -123,13 +129,39 @@ namespace FactorySafety.Campus
 
         internal bool FocusKiosk(Ray aim)
         {
+            if (kiosks == null) return false;
             foreach (var kiosk in kiosks)
             {
-                if (!kiosk.InReach(player.transform.position) || !kiosk.Panel.Hit(aim)) continue;
-                SetPointer(kiosk);
+                if (!kiosk.InReach(player.Position) || !kiosk.Panel.Hit(aim)) continue;
+                if (kiosk == reception && Mission == null) Open(reception, "missions");
+                else if (activeKiosk != kiosk && Mission?.Guided == true && KioskFor(Goal()) == kiosk)
+                    Use(Goal());
+                else SetPointer(kiosk);
                 return true;
             }
             return false;
+        }
+
+        internal CampusStation TargetAlong(Ray ray)
+        {
+            if (Mission == null) return null;
+            const float reach = 2.7f;
+            float maxDistance = Physics.Raycast(ray, out var hit, reach, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                ? hit.distance + .28f : reach;
+            float best = float.PositiveInfinity;
+            CampusStation target = null;
+            foreach (var station in stations)
+            {
+                if (station == null || !station.gameObject.activeInHierarchy || HorizontalDistance(player.Position, station.transform.position) > reach) continue;
+                Vector3 offset = station.transform.position - ray.origin;
+                float distance = Vector3.Dot(ray.direction, offset);
+                if (distance < 0 || distance > maxDistance) continue;
+                float separation = (offset - ray.direction * distance).sqrMagnitude;
+                if (separation > .34f * .34f || separation + .02f * distance >= best) continue;
+                best = separation + .02f * distance;
+                target = station;
+            }
+            return target;
         }
 
         void StartCase(int id)
@@ -150,6 +182,20 @@ namespace FactorySafety.Campus
             foreach(var station in stations)
                 if(station.kind==StationKind.Action&&station.action==action&&(station.caseId<0||station.caseId==Mission.Case.Id))return station;
             return null;
+        }
+
+        CampusKiosk KioskFor(CampusStation station)
+        {
+            if (station == null) return null;
+            if (station.kind == StationKind.Dressing) return locker;
+            if (station.kind == StationKind.Information || station.kind == StationKind.Questionnaire) return training;
+            if (station.kind != StationKind.Action) return null;
+            return station.action switch
+            {
+                TaskAction.Job or TaskAction.Report => reception,
+                TaskAction.Diagnose or TaskAction.Hazards or TaskAction.Adjust when station.caseId >= 0 => kiosks[3 + station.caseId],
+                _ => null
+            };
         }
         public CampusStation TargetNear(Vector3 position,int cycle)
         {
@@ -224,10 +270,11 @@ namespace FactorySafety.Campus
 
         void InstallKiosks()
         {
-            var input = gameObject.GetComponent<UnityEngine.UIElements.PanelInputConfiguration>() ??
-                gameObject.AddComponent<UnityEngine.UIElements.PanelInputConfiguration>();
+            var input = gameObject.GetComponent<PanelInputConfiguration>();
+            if (input == null) input = gameObject.AddComponent<PanelInputConfiguration>();
             input.interactionLayers = 1 << 31;
             input.maxInteractionDistance = 3.5f;
+            if (player.IsXR) input.panelInputRedirection = PanelInputConfiguration.PanelInputRedirection.Never;
             var shader = Shader.Find("Universal Render Pipeline/Lit");
             kioskFinishes = new[]
             {
@@ -238,7 +285,7 @@ namespace FactorySafety.Campus
             kioskFinishes[0].SetFloat("_Metallic", .45f);
             reception = Mount("Accueil", 0, -5.22f);
             training = Mount("Formation", -8.2f, -8.4f, 180);
-            locker = Mount("Vestiaire", 11.1f, -8.34f, 180);
+            locker = player.IsXR ? Mount("Vestiaire", 16.75f, -10.95f, 180) : Mount("Vestiaire", 11.1f, -8.34f, 180);
             kiosks = new[]
             {
                 reception, training, locker,
@@ -247,6 +294,18 @@ namespace FactorySafety.Campus
                 Mount("Atelier C / H-04", 11, 25.2f)
             };
             feedback = new CampusWorldPanel(transform, "Indications du campus", false);
+            var marker = new GameObject("Repère / Formation guidée");
+            marker.transform.SetParent(transform, false);
+            guideMarker = marker.AddComponent<LineRenderer>();
+            guideMarker.useWorldSpace = false;
+            guideMarker.alignment = LineAlignment.View;
+            guideMarker.numCapVertices = 3;
+            guideMarker.numCornerVertices = 3;
+            guideMarker.widthMultiplier = .045f;
+            guideMarker.positionCount = 3;
+            guideMarker.SetPositions(new[] { new Vector3(-.18f, .14f, 0), Vector3.zero, new Vector3(.18f, .14f, 0) });
+            guideMarker.sharedMaterial = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { color = new Color(.2f, 1, .75f) };
+            guideMarker.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
         CampusKiosk Mount(string label, float x, float z, float yaw = 0) =>
@@ -258,7 +317,7 @@ namespace FactorySafety.Campus
             foreach (var kiosk in kiosks)
             {
                 world = kiosk.Panel;
-                world.SetInteractive(kiosk.InReach(player.transform.position));
+                world.SetInteractive(kiosk.InReach(player.Position));
                 string page = kiosk == activeKiosk ? modal : "home";
                 world.Begin(page == "decision" ? page + pending : page);
                 DrawKiosk(kiosk, page);
@@ -338,7 +397,9 @@ namespace FactorySafety.Campus
                 if (Button(new Rect(683, 292, 520, 78), "PLAN DU CAMPUS")) Open(kiosk, "map");
             }
             world.Label(new Rect(76, 524, 1128, 107), Notice, 28);
-            world.Label(new Rect(76, 696, 1128, 46), "[E] Activer le pointeur  •  Clic droit maintenu pour regarder  •  [Esc] Reprendre la souris", 22);
+            world.Label(new Rect(76, 696, 1128, 46), player.IsXR ?
+                "Pointez une commande et appuyez sur la gâchette." :
+                "[E] Activer le pointeur  •  Clic droit maintenu pour regarder  •  [Esc] Reprendre la souris", 22);
         }
 
         void StationButton(Rect bounds, TaskAction action)
@@ -355,10 +416,11 @@ namespace FactorySafety.Campus
 
         void DrawFeedback()
         {
-            if (Mission?.Guided == true) Marker();
+            Marker();
             var target = player.Target;
-            string prompt = target != null ? "[E] " + target.label : "Visez une borne et appuyez sur [E]";
-            if (player.Held != Equipment.None) prompt += "   |   " + CampusMission.ToolName(player.Held) + " [G]";
+            string prompt = player.IsXR ? "Gâchette : borne  •  Bouton principal : poste  •  Poignée : saisie" :
+                target != null ? "[E] " + target.label : "Visez une borne et appuyez sur [E]";
+            if (player.Held != Equipment.None) prompt += "   |   " + CampusMission.ToolName(player.Held) + (player.IsXR ? " [Bouton secondaire]" : " [G]");
             world.Label(new Rect(35, 690, 1200, 32), prompt, 20);
             world.Label(new Rect(35, 727, 1200, 39), Time.time < criticalFlashUntil ? "ACCÈS DANGEREUX BLOQUÉ  •  " + Notice : Notice, 18);
         }
@@ -368,14 +430,21 @@ namespace FactorySafety.Campus
             feedback?.Dispose();
             if (kiosks != null) foreach (var kiosk in kiosks) kiosk.Panel.Dispose();
             if (kioskFinishes != null) foreach (var finish in kioskFinishes) Destroy(finish);
+            if (guideMarker != null) Destroy(guideMarker.sharedMaterial);
         }
         void Marker()
         {
-            var goal=Goal();if(goal==null)return;
-            var p=player.view.WorldToViewportPoint(goal.transform.position+Vector3.up*.25f);
+            var goal = Mission?.Guided == true ? Goal() : null;
+            guideMarker.enabled = goal != null;
+            if (goal == null) return;
+            var kiosk = KioskFor(goal);
+            Vector3 position = kiosk != null ? kiosk.Position + Vector3.up * 2f : goal.transform.position + Vector3.up * .32f;
+            guideMarker.transform.position = position + Vector3.up * (.04f * Mathf.Sin(Time.time * 3));
+            guideMarker.transform.rotation = Quaternion.LookRotation(player.Forward);
+            var p=player.view.WorldToViewportPoint(position);
             string direction=p.z<=0?"DERRIÈRE":p.x<.3f?"À GAUCHE":p.x>.7f?"À DROITE":"DEVANT";
             world.Label(new Rect(840,34,380,62),direction+"  /  "+
-                HorizontalDistance(player.transform.position,goal.transform.position).ToString("0.0")+" m\n"+goal.label,18);
+                HorizontalDistance(player.Position,position).ToString("0.0")+" m\n"+goal.label,20);
         }
         void Modal()
         {
@@ -450,7 +519,7 @@ namespace FactorySafety.Campus
             }
             Room(0,10,7,32,"GALERIE");Room(-10,10,12,16,"A / C-07");Room(10,10,12,16,"B / P-12");
             Room(-10,28,12,12,"MAGASIN");Room(10,28,12,12,"C / H-04");Room(-4,-6,20,8,"ACCUEIL / BORNE QUIZ");Room(12,-6,10,8,"VESTIAIRE");
-            var dot=Pos(player.transform.position);Fill(new Rect(dot.x-5,dot.y-5,10,10),Color.white);
+            var dot=Pos(player.Position);Fill(new Rect(dot.x-5,dot.y-5,10,10),Color.white);
             Text(new Rect(145,665,940,35),"Portes : avancez vers la barre de poussee. Pieces et outils au MAGASIN. La cible active figure uniquement en mode guide.");
             if(Mission.Guided&&Goal()!=null){var goal=Pos(Goal().transform.position);Fill(new Rect(goal.x-5,goal.y-5,10,10),Color.cyan);}
         }

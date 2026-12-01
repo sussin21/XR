@@ -10,6 +10,7 @@ namespace FactorySafety.Campus
         readonly UIDocument document;
         readonly PanelSettings settings;
         readonly BoxCollider clickSurface;
+        bool acceptsInput;
         readonly List<VisualElement> items = new();
         readonly VisualElement root;
         readonly Vector2 size;
@@ -31,7 +32,8 @@ namespace FactorySafety.Campus
             board.SetActive(false);
             board.layer = interactive ? 31 : 0;
             board.transform.SetParent(owner, false);
-            settings = ScriptableObject.CreateInstance<PanelSettings>();
+            var template = Resources.Load<PanelSettings>("CampusXR/Kiosk Panel Settings");
+            settings = template != null ? Object.Instantiate(template) : ScriptableObject.CreateInstance<PanelSettings>();
             settings.name = name + " Settings";
             settings.renderMode = PanelRenderMode.WorldSpace;
             settings.themeStyleSheet = Resources.Load<ThemeStyleSheet>("CampusRuntimeTheme");
@@ -39,11 +41,14 @@ namespace FactorySafety.Campus
             document.panelSettings = settings;
             document.worldSpaceSizeMode = WorldSpaceSizeMode.Fixed;
             document.worldSpaceSize = size;
+            if (interactive && template != null)
+            {
+                clickSurface = board.AddComponent<BoxCollider>();
+                clickSurface.isTrigger = true;
+                clickSurface.size = new Vector3(size.x, size.y, 2) * UnitsPerPixel;
+                clickSurface.enabled = false;
+            }
             board.SetActive(true);
-            clickSurface = board.GetComponent<BoxCollider>() ?? board.AddComponent<BoxCollider>();
-            clickSurface.isTrigger = true;
-            clickSurface.size = new Vector3(size.x, size.y, 4) * UnitsPerPixel;
-            clickSurface.enabled = false;
             root = document.rootVisualElement;
             root.pickingMode = PickingMode.Ignore;
             root.style.color = new Color(.90f, .95f, 1);
@@ -55,7 +60,15 @@ namespace FactorySafety.Campus
             document.transform.localScale = Vector3.one * (width / (size.x * UnitsPerPixel));
         }
 
-        public bool Hit(Ray ray) => clickSurface.Raycast(ray, out _, 3.5f);
+        public bool Hit(Ray ray)
+        {
+            var screenTransform = document.transform;
+            var plane = new Plane(-screenTransform.forward, screenTransform.position);
+            if (!plane.Raycast(ray, out float distance) || distance > 3.5f) return false;
+            Vector3 hit = screenTransform.InverseTransformPoint(ray.GetPoint(distance));
+            return Mathf.Abs(hit.x) <= size.x * UnitsPerPixel * .5f &&
+                Mathf.Abs(hit.y) <= size.y * UnitsPerPixel * .5f;
+        }
 
         public void ClearFocus()
         {
@@ -64,8 +77,9 @@ namespace FactorySafety.Campus
 
         public void SetInteractive(bool value)
         {
+            acceptsInput = value;
             if (!value) ClearFocus();
-            clickSurface.enabled = value;
+            if (clickSurface != null && clickSurface.enabled != value) clickSurface.enabled = value;
         }
 
         public void Begin(string page)
@@ -164,7 +178,7 @@ namespace FactorySafety.Campus
             button.SetEnabled(enabled);
             bool pending = click.Value;
             click.Value = false;
-            return enabled && pending;
+            return acceptsInput && enabled && pending;
         }
 
         public bool Toggle(Rect rect, bool current, string label)

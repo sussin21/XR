@@ -26,7 +26,7 @@ namespace FactorySafety.Campus
         public void BeginDoorPush(CampusDoubleDoor door)
         {
             if(body.Dressing||PushingDoor)return;
-            pushedDoor=door;pushStart=Time.time;pushedLeaf=door.PushBar(player.transform.position,out barGrip);
+            pushedDoor=door;pushStart=Time.time;pushedLeaf=door.PushBar(player.Position,out barGrip);
             pushContact=pushedLeaf.TransformPoint(barGrip);
             pushLeft=player.view.transform.InverseTransformPoint(pushContact).x<-.055f;
         }
@@ -45,10 +45,10 @@ namespace FactorySafety.Campus
         }
         void Update()
         {
-            if(!Imported&&positionReady)body.SetLocomotion(player.transform.position-previousPosition,Time.deltaTime);
-            previousPosition=player.transform.position;positionReady=true;
-            body.transform.position=player.transform.position-new Vector3(0,.1f,0)-player.transform.forward*.09f;
-            body.transform.rotation=player.transform.rotation*Quaternion.Euler(0,180,0);
+            if(!Imported&&positionReady)body.SetLocomotion(player.Position-previousPosition,Time.deltaTime);
+            previousPosition=player.Position;positionReady=true;
+            body.transform.position=player.Position-new Vector3(0,.1f,0)-player.Forward*.09f;
+            body.transform.rotation=Quaternion.LookRotation(-player.Forward);
         }
         void LateUpdate()
         {
@@ -103,7 +103,7 @@ namespace FactorySafety.Campus
             float amount=Mathf.SmoothStep(0,1,Mathf.Clamp01(elapsed/.16f))*(1-Mathf.SmoothStep(0,1,Mathf.Clamp01((elapsed-.30f)/.60f)));
             var palm=pushLeft?leftHand:rightHand;var sleeve=pushLeft?leftSleeve:rightSleeve;
             palm.gameObject.SetActive(true);sleeve.gameObject.SetActive(true);HandsVisible=true;DoorGestureSeen=true;
-            if(elapsed<.42f)pushContact=pushedDoor.PushPoint(player.transform.position);
+            if(elapsed<.42f)pushContact=pushedDoor.PushPoint(player.Position);
             Vector3 contact=player.view.transform.InverseTransformPoint(pushContact);
             contact.x=Mathf.Clamp(contact.x,-.60f,.60f);contact.y=Mathf.Clamp(contact.y,-.80f,.15f);contact.z=Mathf.Clamp(contact.z,.25f,1.40f);
             Vector3 rest=new Vector3(pushLeft?-.24f:.24f,-.63f,.18f);

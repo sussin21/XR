@@ -42,7 +42,7 @@ namespace FactorySafety.Campus
         {
             if (locomotion == null) return;
             var player = dressingView != null ? dressingView.player : null;
-            Vector3 position = player != null ? player.transform.position : human.transform.position;
+            Vector3 position = player != null ? player.Position : human.transform.position;
             Vector3 delta = position - previousPosition;
             previousPosition = position;
             delta.y = 0;
@@ -88,8 +88,9 @@ namespace FactorySafety.Campus
             }
             bool fitting = human.Dressing && human.DressingProgress >= .43f && human.DressingProgress < .93f;
             bool pushing = dressingView.PushingDoor && !human.Dressing;
-            firstPersonArms.enabled = fitting || pushing && dressingView.PushWithLeftHand;
-            firstPersonRightArm.enabled = fitting || pushing && !dressingView.PushWithLeftHand;
+            bool showDesktopArms = player == null || !player.IsXR;
+            firstPersonArms.enabled = showDesktopArms && (fitting || pushing && dressingView.PushWithLeftHand);
+            firstPersonRightArm.enabled = showDesktopArms && (fitting || pushing && !dressingView.PushWithLeftHand);
         }
 
         static float PoseCycle(float progress, float reachEnd, float releaseStart)

@@ -9,8 +9,19 @@ namespace FactorySafety.Campus
         public Camera view;
         public Transform hand;
         public CampusSession session;
+        public CampusXRInput xr;
         public CampusStation Target {get;private set;}
         public Equipment Held {get;private set;}
+        public bool IsXR => xr != null && xr.isActiveAndEnabled;
+        public Vector3 Position => IsXR ? xr.FloorPosition : transform.position;
+        public Vector3 Forward
+        {
+            get
+            {
+                Vector3 direction = IsXR ? Vector3.ProjectOnPlane(view.transform.forward, Vector3.up) : transform.forward;
+                return direction.sqrMagnitude > .001f ? direction.normalized : transform.forward;
+            }
+        }
         CharacterController motor;
         float pitch,fall,stepDistance;
         bool alternateFoot;
@@ -23,6 +34,16 @@ namespace FactorySafety.Campus
         {
             if(session==null||session.Blocked)return;
             var k=Keyboard.current;var m=Mouse.current;
+            if (IsXR)
+            {
+                Target = session.TargetNear(Position, 0);
+                if (xr.StowPressed) Equip(Equipment.None);
+                if (xr.TryUseRay(out var controllerAim))
+                    Use(controllerAim, session.TargetAlong(controllerAim));
+                else if (k != null && k.eKey.wasPressedThisFrame)
+                    Use(view.ViewportPointToRay(new Vector3(.5f, .5f, 0)), Target);
+                return;
+            }
             if(m!=null&&m.leftButton.wasPressedThisFrame&&!session.UsingKioskPointer){Cursor.lockState=CursorLockMode.Locked;Cursor.visible=false;}
             if(m!=null&&(Cursor.lockState==CursorLockMode.Locked||m.rightButton.isPressed))
             {
@@ -55,13 +76,21 @@ namespace FactorySafety.Campus
             }
             Target=session.TargetNear(transform.position,cycle);
             if(k!=null&&k.eKey.wasPressedThisFrame)
-            {
-                if (session.FocusKiosk(view.ViewportPointToRay(new Vector3(.5f, .5f, 0)))) return;
-                if(Target!=null)session.Use(Target);
-                else session.Notice="Aucun objet a portee. Approchez d'une commande ou consultez le plan [M].";
-            }
+                Use(view.ViewportPointToRay(new Vector3(.5f, .5f, 0)), Target);
         }
-        public void SetLook(float angle){pitch=angle;view.transform.localRotation=Quaternion.Euler(pitch,0,0);UpdateLookOffset();}
+
+        void Use(Ray aim, CampusStation target)
+        {
+            if (session.FocusKiosk(aim)) return;
+            if (target != null) session.Use(target);
+            else session.Notice = "Aucun poste à portée. Approchez-vous et visez sa commande.";
+        }
+
+        public void SetLook(float angle)
+        {
+            if (IsXR) return;
+            pitch=angle;view.transform.localRotation=Quaternion.Euler(pitch,0,0);UpdateLookOffset();
+        }
         void UpdateLookOffset()
         {
             // A small forward lean exposes the length of the legs instead of their hip caps.
