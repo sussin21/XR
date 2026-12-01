@@ -1,0 +1,72 @@
+{
+  "materials": [
+    {
+      "index": 0,
+      "color": [
+        0.055,
+        0.06,
+        0.063,
+        1
+      ],
+      "metal": 0,
+      "rough": 0.64,
+      "baseMap": "",
+      "normal": "",
+      "mr": "",
+      "alphaMode": "OPAQUE",
+      "alphaCutoff": 0.5,
+      "doubleSided": false
+    },
+    {
+      "index": 1,
+      "color": [
+        0.22,
+        0.27,
+        0.3,
+        1
+      ],
+      "metal": 0.56,
+      "rough": 0.44,
+      "baseMap": "",
+      "normal": "",
+      "mr": "",
+      "alphaMode": "OPAQUE",
+      "alphaCutoff": 0.5,
+      "doubleSided": false
+    },
+    {
+      "index": 2,
+      "color": [
+        0.1,
+        0.028,
+        0.02,
+        1
+      ],
+      "metal": 0.23,
+      "rough": 0.21,
+      "baseMap": "",
+      "normal": "",
+      "mr": "",
+      "alphaMode": "OPAQUE",
+      "alphaCutoff": 0.5,
+      "doubleSided": false
+    },
+    {
+      "index": 3,
+      "color": [
+        0.72,
+        0.65,
+        0.47,
+        1
+      ],
+      "metal": 0,
+      "rough": 0.52,
+      "baseMap": "",
+      "normal": "",
+      "mr": "",
+      "alphaMode": "OPAQUE",
+      "alphaCutoff": 0.5,
+      "doubleSided": false
+    }
+  ]
+}
